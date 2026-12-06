@@ -21,6 +21,7 @@ NON_SUBSTANTIVE_PHRASES = frozenset(
     {
         "on it",
         "still working",
+        "still working on it",
         "working on it",
         "yep",
         "yes",

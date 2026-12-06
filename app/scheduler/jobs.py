@@ -86,14 +86,15 @@ async def run_nudge_tick(
                     if t is not None:
                         t.stale_flag = True
                 msg_text = (
-                    f"⚠️ Escalation: {mention} has not responded on "
-                    f"{', '.join(f'#{tid}' for tid in decision.task_ids)}. "
-                    f"Marked stale ({decision.reason})."
+                    f"⚠️ Escalation to creator: {mention} has not responded on "
+                    f"{decision.reason}. Marked stale/unresponsive; stopping further nudges."
                 )
             elif decision.escalation_level == 2:
-                msg_text = f"Quick follow-up on {', '.join(f'#{tid}' for tid in decision.task_ids)}: {decision.reason}"
+                msg_text = f"Hey {mention}, quick follow-up: {decision.reason}. Any update?"
+            elif decision.escalation_level == 3:
+                msg_text = f"{mention} — checking in here: {decision.reason}."
             else:
-                msg_text = f"Check-in ({mention}): {decision.reason}"
+                msg_text = f"Hi {mention}, {decision.reason}."
 
             kb = _checkin_keyboard(decision.task_ids[0]) if len(decision.task_ids) == 1 else None
             try:
@@ -108,6 +109,7 @@ async def run_nudge_tick(
                     )
                 continue
 
+            m.ignored_nudge_count += 1
             session.add(
                 NudgeLog(
                     member_id=m.telegram_user_id,

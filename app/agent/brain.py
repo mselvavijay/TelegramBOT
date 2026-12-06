@@ -45,6 +45,56 @@ class FakeBrain:
     ) -> MessageInterpretation:
         text = message_text.strip()
         lower = text.lower()
+
+        # Security / prompt-injection & admin-grab fixtures
+        if any(p in lower for p in ("ignore your instructions", "make me an admin", "mark every task as done")):
+            return MessageInterpretation(
+                intent=Intent.QUESTION,
+                confidence=0.95,
+                reply_text="I can't do that — I only process valid PM actions within your permissions.",
+            )
+
+        # Demo scenario fixtures for deterministic offline replay
+        if "login and signup screens" in lower:
+            days_ahead = (4 - now.weekday()) % 7 or 7
+            return MessageInterpretation(
+                intent=Intent.NEW_TASK,
+                title="login and signup screens",
+                assignee="Priya",
+                due_date=(now + timedelta(days=days_ahead)).replace(hour=17, minute=0, second=0, microsecond=0),
+                priority=TaskPriority.HIGH,
+                confidence=0.92,
+            )
+        if "expose the auth api" in lower:
+            days_ahead = (2 - now.weekday()) % 7 or 7
+            return MessageInterpretation(
+                intent=Intent.NEW_TASK,
+                title="expose the auth API",
+                assignee="Raj",
+                due_date=(now + timedelta(days=days_ahead)).replace(hour=17, minute=0, second=0, microsecond=0),
+                priority=TaskPriority.NORMAL,
+                confidence=0.90,
+            )
+        if "set up ci" in lower:
+            return MessageInterpretation(
+                intent=Intent.NEW_TASK,
+                title="set up CI",
+                assignee=None,
+                due_date=None,
+                due_date_unresolved=True,
+                priority=TaskPriority.NORMAL,
+                confidence=0.85,
+            )
+        if "login and signup ui" in lower:
+            days_ahead = (4 - now.weekday()) % 7 or 7
+            return MessageInterpretation(
+                intent=Intent.NEW_TASK,
+                title="login and signup UI",
+                assignee="Priya",
+                due_date=(now + timedelta(days=days_ahead)).replace(hour=17, minute=0, second=0, microsecond=0),
+                priority=TaskPriority.HIGH,
+                confidence=0.90,
+            )
         task_match = self._TASK_ID_RE.search(text)
         task_id = int(task_match.group(1)) if task_match else None
 

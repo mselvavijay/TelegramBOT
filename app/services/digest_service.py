@@ -81,39 +81,29 @@ def build_digest_html(
         owner = _member_label(members, t.assignee_id)
         return f"• #{t.id} {html.escape(t.title)} ({owner})"
 
-    if done_recent:
-        lines.append("\n<b>✅ Done since last digest</b>")
-        lines.extend(_fmt(t) for t in done_recent)
-    if blocked:
-        lines.append("\n<b>🚧 Blocked</b>")
-        for t in blocked:
-            reason = html.escape(t.blocker_reason or "No reason given")
-            lines.append(f"{_fmt(t)} — <i>{reason}</i>")
-    if overdue:
-        lines.append("\n<b>⏰ Overdue</b>")
-        lines.extend(_fmt(t) for t in overdue)
-    if in_review:
-        lines.append("\n<b>👀 In Review</b>")
-        lines.extend(_fmt(t) for t in in_review)
-    if in_progress:
-        lines.append("\n<b>🔧 In Progress</b>")
-        lines.extend(_fmt(t) for t in in_progress)
-    if todo_tasks:
-        lines.append("\n<b>📝 To Do</b>")
-        lines.extend(_fmt(t) for t in todo_tasks)
-    if unowned:
-        lines.append("\n<b>🙋 Unowned</b>")
-        lines.extend(f"• #{t.id} {html.escape(t.title)}" for t in unowned)
-    if stale:
-        lines.append("\n<b>🕸️ Stale / Unresponsive</b>")
-        lines.extend(_fmt(t) for t in stale)
-    if suspicious:
-        lines.append("\n<b>ℹ️ Needs Detail Update</b>")
-        for t in suspicious:
-            lines.append(f"{_fmt(t)} — in progress without detail updates")
+    def _add_section(header: str, items: list[str]) -> None:
+        lines.append(f"\n<b>{header}</b>")
+        if items:
+            lines.extend(items)
+        else:
+            lines.append("• None")
 
-    if len(lines) == 1:
-        lines.append("\nNo open or recently completed tasks.")
+    _add_section("✅ Done since last digest", [_fmt(t) for t in done_recent])
+    _add_section(
+        "🚧 Blocked",
+        [f"{_fmt(t)} — <i>{html.escape(t.blocker_reason or 'No reason given')}</i>" for t in blocked],
+    )
+    _add_section("⏰ Overdue", [_fmt(t) for t in overdue])
+    _add_section("👀 In Review", [_fmt(t) for t in in_review])
+    _add_section("🔧 In Progress", [_fmt(t) for t in in_progress])
+    _add_section("📝 To Do", [f"• #{t.id} {html.escape(t.title)}" for t in todo_tasks])
+    _add_section("🙋 Unowned", [f"• #{t.id} {html.escape(t.title)}" for t in unowned])
+    _add_section("🕸️ Stale / Unresponsive", [_fmt(t) for t in stale])
+    if suspicious:
+        _add_section(
+            "ℹ️ Needs Detail Update",
+            [f"{_fmt(t)} — in progress without detail updates" for t in suspicious],
+        )
 
     body = "\n".join(lines)
     content_hash = hashlib.sha256(body.encode("utf-8")).hexdigest()

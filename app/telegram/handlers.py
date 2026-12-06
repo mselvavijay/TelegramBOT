@@ -27,7 +27,7 @@ from app.domain.enums import AckStatus, Intent, TaskStatus
 from app.domain.state_machine import InvalidTransitionError
 from app.services import digest_service, task_service, trust_service
 from app.storage.db import Database
-from app.storage.models import Member, PendingClarification, Task
+from app.storage.models import Member, NudgeLog, PendingClarification, Task
 from app.storage.repos import (
     OptimisticLockError,
     find_member_by_handle_or_name,
@@ -665,6 +665,36 @@ async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> N
             )
 
 
+async def cmd_admin_state(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    deps: BotDeps = context.application.bot_data["deps"]
+    user = update.effective_user
+    msg = update.effective_message
+    if user is None or msg is None or user.id != deps.settings.admin_user_id:
+        return
+    with deps.db.session() as session:
+        open_tasks = list_open_tasks(session)
+        members = {m.telegram_user_id: m for m in session.query(Member).all()}
+        lines = ["<b>Admin State</b>"]
+        for t in open_tasks:
+            owner = members.get(t.assignee_id) if t.assignee_id else None
+            owner_name = owner.display_name if owner else "Unowned"
+            lines.append(f"• #{t.id} [{t.status}] {html.escape(t.title)} — {html.escape(owner_name)}")
+        lines.append("\n<b>Members</b>")
+        for m in members.values():
+            last_nudge = (
+                session.query(NudgeLog)
+                .filter(NudgeLog.member_id == m.telegram_user_id)
+                .order_by(NudgeLog.id.desc())
+                .first()
+            )
+            lvl = last_nudge.escalation_level if last_nudge and last_nudge.responded_at is None else 0
+            lines.append(
+                f"• {html.escape(m.display_name)}: level={lvl}, "
+                f"ignored={m.ignored_nudge_count}, trust={m.trust_score}"
+            )
+    await msg.reply_text("\n".join(lines), parse_mode=ParseMode.HTML)
+
+
 def register_handlers(app: Application, deps: BotDeps) -> None:
     app.bot_data["deps"] = deps
     app.add_handler(CommandHandler("start", cmd_start))
@@ -677,6 +707,7 @@ def register_handlers(app: Application, deps: BotDeps) -> None:
     app.add_handler(CommandHandler("status", cmd_status))
     app.add_handler(CommandHandler("undo", cmd_undo))
     app.add_handler(CommandHandler("debug", cmd_debug))
+    app.add_handler(CommandHandler("admin_state", cmd_admin_state))
     app.add_handler(CallbackQueryHandler(handle_callback))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     app.add_error_handler(error_handler)

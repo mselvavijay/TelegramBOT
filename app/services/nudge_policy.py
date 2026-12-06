@@ -104,15 +104,31 @@ def evaluate_member_nudge(
         due = _ensure_utc(task.due_date) if task.due_date else None
 
         if due is not None and due < now_utc:
-            triggered.append((task, NudgeTrigger.OVERDUE, f"#{task.id} is overdue"))
-        elif due is not None and due - now_utc <= timedelta(hours=24):
-            triggered.append((task, NudgeTrigger.DUE_SOON, f"#{task.id} due within 24h"))
-        elif now_utc - last_upd >= timedelta(days=stale_days):
+            days_over = max(1, int((now_utc - due).total_seconds() // 86400))
             triggered.append(
-                (task, NudgeTrigger.STALE, f"#{task.id} no update for {stale_days}+ days")
+                (
+                    task,
+                    NudgeTrigger.OVERDUE,
+                    f'"{task.title}" (#{task.id}) is overdue by {days_over} day{"s" if days_over != 1 else ""}',
+                )
+            )
+        elif due is not None and due - now_utc <= timedelta(hours=24):
+            triggered.append(
+                (task, NudgeTrigger.DUE_SOON, f'"{task.title}" (#{task.id}) is due within 24h')
+            )
+        elif now_utc - last_upd >= timedelta(days=stale_days):
+            days_since = max(1, int((now_utc - last_upd).total_seconds() // 86400))
+            triggered.append(
+                (
+                    task,
+                    NudgeTrigger.STALE,
+                    f'"{task.title}" (#{task.id}) has had no updates for {days_since} day{"s" if days_since != 1 else ""}',
+                )
             )
         elif is_checkin_window:
-            triggered.append((task, NudgeTrigger.CHECKIN, f"#{task.id} daily check-in"))
+            triggered.append(
+                (task, NudgeTrigger.CHECKIN, f'"{task.title}" (#{task.id}) morning check-in')
+            )
 
     if not triggered:
         return None
