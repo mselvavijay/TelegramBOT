@@ -9,7 +9,7 @@
 [![CrewAI](https://img.shields.io/badge/LLM-CrewAI-FF6F61)](https://www.crewai.com/)
 [![SQLite WAL](https://img.shields.io/badge/DB-SQLite%20WAL-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/wal.html)
 [![Ruff](https://img.shields.io/badge/lint-ruff-D7FF64?logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
-[![Tests](https://img.shields.io/badge/tests-30%20passed-2EA44F)](#testing--simulation)
+[![Tests](https://img.shields.io/badge/tests-31%20passed-2EA44F)](#testing--simulation)
 
 </div>
 
@@ -115,18 +115,20 @@ docker compose up --build
 
 ## 🧪 Testing & Simulation
 
-Run the full offline test suite (30 tests using `FakeBrain` + in-memory SQLite) and linter:
+Run the full offline test suite (31 tests using `FakeBrain` + in-memory SQLite) and linter:
 
 ```bash
 make test
 make lint
 ```
 
-Fast-forward 3 days of check-ins, ignored-nudge escalation, and digests in seconds:
+Fast-forward 3 days of check-ins, ignored-nudge escalation, and the **"Mobile App Beta Launch"** (`priya_raj_beta`) scenario in seconds:
 
 ```bash
 python -m scripts.simulate
 ```
+
+For a live <10-minute Telegram demo with minute-based timings, copy `.env.demo` to `.env` and follow [docs/DEMO.md](docs/DEMO.md).
 
 ---
 
@@ -143,6 +145,7 @@ python -m scripts.simulate
 | `/status` | Post the current HTML project digest |
 | `/undo` | Revert the bot's last action |
 | `/debug` | Admin-only status check |
+| `/admin_state` | Admin-only dump of open tasks, ladder levels, ignored counts, and trust scores |
 
 ---
 
