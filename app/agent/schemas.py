@@ -32,6 +32,15 @@ class MessageInterpretation(BaseModel):
     due_date: datetime | None = None
     due_date_unresolved: bool = False
     priority: TaskPriority = TaskPriority.NORMAL
+
+    @field_validator("priority", mode="before")
+    @classmethod
+    def _normalize_priority(cls, v: object) -> object:
+        if v is None:
+            return TaskPriority.NORMAL
+        if isinstance(v, str) and v.strip().lower() in {"low", "normal", "high"}:
+            return v.strip().lower()
+        return TaskPriority.NORMAL
     blocker_reason: str | None = None
     clarifying_question: str | None = None
     confidence: float = Field(default=0.5, ge=0.0, le=1.0)
