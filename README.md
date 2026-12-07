@@ -179,3 +179,27 @@ docs/DEMO.md           # Scripted demo walkthrough
   - *Ignored:* 4-level escalation stops at `stale_flag=True` so the bot never nags forever.
   - *Wrong:* Low-confidence parses create a `PendingClarification` instead of mutating state; `/undo` reverts the last `AuditLog` entry.
   - *Lied to:* `trust_service` tracks reopened `done` claims and stale `in_progress` tasks, lowering `trust_score` and forcing all future `done` claims into `in_review`.
+
+---
+
+## 📋 Implemented vs. Stubbed
+
+| Feature | Status | Notes |
+|---|---|---|
+| Task CRUD, state machine, optimistic locking | Implemented | Pure transition table in `app/domain/state_machine.py` |
+| CrewAI Brain + `FakeBrain` fallback | Implemented | `FAKE_LLM=1` uses rule-based `FakeBrain` |
+| Proactive nudge policy & 4-level escalation | Implemented | Quiet hours, daily cap, batching, idempotency keys |
+| Blockers, completion verification, trust signals | Implemented | Reopen & stale `in_progress` lower `trust_score` |
+| Daily HTML digest (hash-deduped) & `/undo` | Implemented | Skips posting if digest hash is unchanged |
+| Weekly summary builder | Implemented | `build_weekly_summary_html` in `digest_service.py` |
+| Multi-group tenant isolation | Stubbed / Minimal | Single-bot instance with `ALLOWED_CHAT_IDS` |
+
+## ⚖️ Key Design Decisions & Tradeoffs
+- **SQLite WAL + `create_all` over Postgres/Alembic:** Zero-friction local and Docker setup for a take-home assignment, at the cost of single-node writes.
+- **Deterministic state machine + thin CrewAI brain:** Prevents LLM hallucinations from corrupting task statuses or spamming users, at the cost of requiring explicit schema aliases for new intents.
+- **Unaddressed group chatter skipped:** Saves ~1,300 tokens per casual message on free-tier LLMs; relies on `@mention` or reply-to-bot in groups.
+
+## 🔭 What I'd Build Next (With Another Week)
+- Wire `build_weekly_summary_html` to a Monday cron job and add `/weekly` command.
+- Add Alembic migrations and Postgres support for multi-instance deployment.
+- Add interactive task-disambiguation buttons when free-text updates match multiple open tasks.
