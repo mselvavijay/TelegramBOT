@@ -20,8 +20,11 @@ def build_interpretation_prompt(
     snapshot_text: str,
     now_iso: str,
 ) -> str:
+    from datetime import datetime
+
+    day_name = datetime.fromisoformat(now_iso).strftime("%A")
     return (
-        f"Current UTC time: {now_iso}\n"
+        f"Current UTC time: {now_iso} ({day_name})\n"
         f"Sender: {sender_name}\n\n"
         f"Project Snapshot:\n{snapshot_text}\n\n"
         f"User Message:\n{message_text}\n"
