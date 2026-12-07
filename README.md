@@ -15,13 +15,15 @@
 
 ---
 
-## ✨ Why This Exists
+## 🎯 Engineering Highlights & Impact
 
-Most "AI PM bots" are glorified ChatGPT wrappers in a group chat. They forget context, hallucinate state, or nag people endlessly.
+Most "AI PM bots" are fragile LLM wrappers that hallucinate state, spam channels, or break under concurrent updates. **Agentic PM Bot** is built with production-grade separation of concerns:
 
-**Agentic PM Bot** separates **deterministic control** from **language understanding**:
-- **Deterministic Python owns state, timing, caps, and permissions** — no LLM can corrupt a task status or spam a member.
-- **CrewAI owns language understanding** — parsing natural-language tasks, blockers, and updates into strict Pydantic schemas (with an offline `FakeBrain` for zero-key testing).
+- **Deterministic Control, Thin LLM Brain:** Pure Python owns the state machine, timing, daily caps, and permissions. CrewAI only parses natural language into validated Pydantic schemas (`FakeBrain` included for 100% offline CI).
+- **Zero-Waste Token & Anti-Spam Design:** Unaddressed group chatter costs **0 LLM tokens**. Proactive nudges are batched into one message, respect local quiet hours and daily caps, and stop automatically at Level 4 (`stale_flag=True`).
+- **Concurrency & Restart Safety:** SQLite WAL mode with optimistic locking (`version` column), per-chat `asyncio.Lock`, `ProcessedUpdate` deduplication, and `NudgeLog` idempotency keys.
+- **Trust & Verification Model:** Tracks reopened `done` claims and non-substantive updates (`"still working"`), dynamically raising the review bar for flagged members.
+- **Security by Default:** Untrusted user input cannot mutate roles or bypass `/undo` audit logs; prompt-injection attempts are safely refused.
 
 ---
 
@@ -30,7 +32,7 @@ Most "AI PM bots" are glorified ChatGPT wrappers in a group chat. They forget co
 ```mermaid
 flowchart LR
     TG["Telegram Group & DMs"] -->|"Updates / Callbacks"| H["Telegram Handlers<br/>(Dedupe + Per-Chat Lock)"]
-    H -->|"Natural Language"| B["Brain Protocol<br/>(CrewAIBrain / FakeBrain)"]
+    H -->|"Addressed NL"| B["Brain Protocol<br/>(CrewAIBrain / FakeBrain)"]
     B -->|"Structured Intent"| S["Services Layer<br/>(Task, Trust, Digest, Nudge)"]
     H -->|"Slash Commands & Buttons"| S
     SCH["Scheduler<br/>(Tick / Check-in / Digest)"] -->|"Injected Clock"| S
@@ -89,7 +91,7 @@ git clone https://github.com/mselvavijay/TelegramBOT.git
 cd TelegramBOT
 
 python -m venv .venv
-# Windows: .venv\Scripts\activate
+# Windows: .venv\Scripts\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
 
 pip install -e ".[dev]"
@@ -122,7 +124,7 @@ make test
 make lint
 ```
 
-Fast-forward 3 days of check-ins, ignored-nudge escalation, and the **"Mobile App Beta Launch"** (`priya_raj_beta`) scenario in seconds:
+Fast-forward multi-day check-ins, ignored-nudge escalation, and the **"Mobile App Beta Launch"** (`priya_raj_beta`) scenario in seconds:
 
 ```bash
 python -m scripts.simulate
@@ -140,7 +142,7 @@ For a live <10-minute Telegram demo with minute-based timings, copy `.env.demo` 
 | `/task <title>` | Create a new task |
 | `/assign <id> @user` | Assign a task to a team member |
 | `/done <id> [proof]` | Claim task done (routes to `in_review` or `done`) |
-| `/blocked <id> <reason>` | Mark task blocked and ask for unblock owner/ETA |
+| `/blocked <id> <reason>` | Mark task blocked (auto-transitions `todo → in_progress → blocked`) |
 | `/mytasks` | List your open tasks |
 | `/status` | Post the current HTML project digest |
 | `/undo` | Revert the bot's last action |
