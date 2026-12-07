@@ -44,7 +44,7 @@ def is_substantive_update(text: str) -> bool:
 
 
 def find_similar_open_tasks(
-    session: Session, *, chat_id: int, title: str, threshold: float = 0.72
+    session: Session, *, chat_id: int, title: str, threshold: float = 0.65
 ) -> list[Task]:
     """Find open tasks in the same chat with similar titles."""
     open_tasks = list_open_tasks(session, chat_id=chat_id)
