@@ -199,13 +199,22 @@ class CrewAIBrain:
         self.max_retries = max_retries
 
     def _run_crew_sync(self, prompt: str) -> MessageInterpretation:
-        from crewai import Agent, Crew, Task  # lazy import so tests don't require API key
+        import os
 
+        from crewai import LLM, Agent, Crew, Task  # lazy import so tests don't require API key
+
+        if self.api_key:
+            if self.model.startswith("groq/"):
+                os.environ.setdefault("GROQ_API_KEY", self.api_key)
+            else:
+                os.environ.setdefault("OPENAI_API_KEY", self.api_key)
+
+        llm = LLM(model=self.model, api_key=self.api_key or None)
         agent = Agent(
             role="Project Manager Brain",
             goal="Interpret team messages into structured PM actions.",
             backstory=PM_SYSTEM_PROMPT,
-            llm=self.model,
+            llm=llm,
             verbose=False,
             allow_delegation=False,
         )
