@@ -9,6 +9,7 @@ from app.domain.enums import Intent, TaskPriority
 _INTENT_ALIASES = {
     "create_task": "new_task",
     "add_task": "new_task",
+    "assign_task": "new_task",
     "update": "status_update",
     "blocked": "blocker",
     "done": "done_claim",
