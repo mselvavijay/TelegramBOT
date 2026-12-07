@@ -299,6 +299,14 @@ async def cmd_blocked(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
             if task is None:
                 await msg.reply_text(f"Task #{task_id} not found.")
                 return
+            if task.status == TaskStatus.TODO.value:
+                task = task_service.transition_task_status(
+                    session,
+                    clock=deps.clock,
+                    task=task,
+                    target=TaskStatus.IN_PROGRESS,
+                    actor_id=user.id,
+                )
             task_service.transition_task_status(
                 session,
                 clock=deps.clock,
@@ -648,6 +656,14 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
             if task.status == target.value:
                 await query.edit_message_text(f"#{task_id} already {target.value}.")
                 return
+            if task.status == TaskStatus.TODO.value:
+                task = task_service.transition_task_status(
+                    session,
+                    clock=deps.clock,
+                    task=task,
+                    target=TaskStatus.IN_PROGRESS,
+                    actor_id=user.id,
+                )
             task_service.transition_task_status(
                 session, clock=deps.clock, task=task, target=target, actor_id=user.id
             )
