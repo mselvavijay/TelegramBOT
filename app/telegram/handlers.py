@@ -401,8 +401,8 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     is_mentioned = bool(bot_username and f"@{bot_username}" in msg.text.lower())
 
     if not (is_private or is_reply_to_bot or is_mentioned):
-        # In group, still allow high-confidence task intent if privacy mode is off
-        pass
+        # Ignore unaddressed group chatter to save LLM tokens and respect privacy
+        return
 
     await _handle_natural_message(update, context, deps, override_text=msg.text)
 

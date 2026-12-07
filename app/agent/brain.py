@@ -217,6 +217,8 @@ class CrewAIBrain:
             llm=llm,
             verbose=False,
             allow_delegation=False,
+            max_iter=1,
+            max_retry_limit=0,
         )
         task = Task(
             description=prompt,
