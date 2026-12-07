@@ -222,15 +222,21 @@ class CrewAIBrain:
         )
         task = Task(
             description=prompt,
-            expected_output="Valid JSON matching MessageInterpretation.",
+            expected_output=(
+                "Return ONLY a valid JSON object (no markdown fences) with keys: "
+                "intent, task_id, title, assignee, due_date, due_date_unresolved, "
+                "priority, blocker_reason, clarifying_question, confidence, reply_text."
+            ),
             agent=agent,
-            output_pydantic=MessageInterpretation,
         )
         crew = Crew(agents=[agent], tasks=[task], verbose=False)
         result = crew.kickoff()
-        if getattr(result, "pydantic", None) is not None:
-            return result.pydantic  # type: ignore[return-value]
-        raw = getattr(result, "raw", str(result))
+        raw = getattr(result, "raw", str(result)).strip()
+        if "```" in raw:
+            raw = raw.split("```")[1].removeprefix("json").strip()
+        start, end = raw.find("{"), raw.rfind("}")
+        if start != -1 and end != -1:
+            raw = raw[start : end + 1]
         return MessageInterpretation.model_validate(json.loads(raw))
 
     async def interpret(
