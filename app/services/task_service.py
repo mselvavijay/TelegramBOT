@@ -232,7 +232,7 @@ def handle_done_claim(
 ) -> Task:
     """Apply Section 6.1 done-claim rule: in_review unless low+owner+unflagged."""
     current = TaskStatus(task.status)
-    if current == TaskStatus.TODO:
+    if current in (TaskStatus.TODO, TaskStatus.BLOCKED):
         task = transition_task_status(
             session,
             clock=clock,

@@ -664,9 +664,13 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
                     target=TaskStatus.IN_PROGRESS,
                     actor_id=user.id,
                 )
-            task_service.transition_task_status(
-                session, clock=deps.clock, task=task, target=target, actor_id=user.id
-            )
+            try:
+                task_service.transition_task_status(
+                    session, clock=deps.clock, task=task, target=target, actor_id=user.id
+                )
+            except InvalidTransitionError as exc:
+                await query.edit_message_text(str(exc))
+                return
             if decision == "reject" and task.assignee_id:
                 trust_service.record_reopen_signal(session, member_id=task.assignee_id)
         await query.edit_message_text(f"#{task_id} {decision}d -> {target.value}.")
