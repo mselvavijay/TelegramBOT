@@ -6,6 +6,7 @@ requires-python = ">=3.11"
 dependencies = [
     "python-telegram-bot[job-queue]>=21.0",
     "crewai>=0.100.0",
+    "litellm>=1.0.0",
     "sqlalchemy>=2.0.30",
     "pydantic>=2.7.0",
     "pydantic-settings>=2.2.0",
